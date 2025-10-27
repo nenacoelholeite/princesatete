@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>🏰 Corrida da Princesa Tetê 🦄</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            overflow: hidden;
+            background: url('fundo-tete.png') no-repeat center center fixed;
+            background-size: cover;
+            height: 100vh;
+            font-family: 'Comic Sans MS', cursive;
+            color: #fff;
+        }
+
+        h1 {
+            text-align: center;
+            padding: 15px;
+            color: #ffe4fa;
+            text-shadow: 2px 2px 4px #ad3fa2;
+            font-size: 2em;
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            width: fit-content;
+            margin: 15px auto 5px;
+        }
+
+        #instructions {
+            text-align: center;
+            background: rgba(255, 105, 180, 0.8);
+            font-size: 1.1em;
+            padding: 6px 20px;
+            border-radius: 10px;
+            width: fit-content;
+            margin: 0 auto 10px;
+            color: #fff;
+            box-shadow: 0 0 8px rgba(255, 182, 193, 0.8);
+        }
+
+        /* ✅ Placar centralizado */
+        #score {
+            text-align: center;
+            font-size: 1.3em;
+            background: rgba(255, 192, 203, 0.75);
+            padding: 10px 25px;
+            border-radius: 12px;
+            color: #fff;
+            width: fit-content;
+            margin: 0 auto 10px;
+            box-shadow: 0 0 10px rgba(255, 192, 203, 0.8);
+        }
+
+        #game {
+            position: relative;
+            width: 100%;
+            height: 70vh;
+            overflow: hidden;
+        }
+
+        .ground {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 200%;
+            height: 60px; /* faixa verde menor */
+            background: linear-gradient(to top, #f8bbd080, #fce4ec8c);
+            animation: moveGround 2s linear infinite;
+        }
+
+        @keyframes moveGround {
+            from { transform: translateX(0); }
+            to { transform: translateX(-50%); }
+        }
+
+        .unicorn {
+            position: absolute;
+            bottom: 60px;
+            left: 100px;
+            width: 100px;
+            height: 100px;
+            background: url('https://cdn-icons-png.flaticon.com/512/616/616408.png') no-repeat center/contain;
+        }
+
+        .obstacle {
+            position: absolute;
+            bottom: 60px;
+            width: 60px;
+            height: 60px;
+            background: url('https://cdn-icons-png.flaticon.com/512/616/616490.png') no-repeat center/contain;
+            animation: moveObstacle 3s linear infinite;
+        }
+
+        @keyframes moveObstacle {
+            from { left: 100%; }
+            to { left: -60px; }
+        }
+
+        .jump {
+            animation: jump 0.6s ease-out;
+        }
+
+        @keyframes jump {
+            0% { bottom: 60px; }
+            50% { bottom: 230px; }
+            100% { bottom: 60px; }
+        }
+
+        #message {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2em;
+            background: rgba(255, 182, 193, 0.85);
+            padding: 25px 45px;
+            border-radius: 20px;
+            display: none;
+            text-align: center;
+            color: #fff;
+            text-shadow: 1px 1px 4px #c2185b;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            background: #f06292;
+            color: white;
+            font-weight: bold;
+            font-size: 1em;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #ec407a;
+        }
+    </style>
+</head>
+<body>
+<h1>🏰 Corrida da Princesa Tetê 🦄</h1>
+
+<div id="instructions">✨ Pressione <b>Espaço</b> para pular os obstáculos! ✨</div>
+
+<div id="score">Pontos: 0 | Tempo: 0s</div>
+
+<div id="game">
+    <div class="unicorn" id="unicorn"></div>
+    <div class="obstacle" id="obstacle"></div>
+    <div class="ground"></div>
+    <div id="message">
+        💫 Tente novamente, Princesa Tetê! 💫<br>
+        <button onclick="reiniciar()">Jogar Novamente</button>
+    </div>
+</div>
+
+<audio id="jumpSound" src="https://actions.google.com/sounds/v1/cartoon/cartoon_boing.ogg"></audio>
+<audio id="hitSound" src="https://actions.google.com/sounds/v1/cartoon/metal_clang.ogg"></audio>
+
+<script>
+    const unicorn = document.getElementById('unicorn');
+    const obstacle = document.getElementById('obstacle');
+    const scoreDisplay = document.getElementById('score');
+    const message = document.getElementById('message');
+    const jumpSound = document.getElementById('jumpSound');
+    const hitSound = document.getElementById('hitSound');
+
+    let score = 0;
+    let timeElapsed = 0;
+    let gameOver = false;
+    let timerInterval;
+
+    function jump() {
+        if (unicorn.classList.contains('jump') || gameOver) return;
+        unicorn.classList.add('jump');
+        jumpSound.play();
+        setTimeout(() => unicorn.classList.remove('jump'), 600);
+    }
+
+    // ⌨️ Pular com TAB
+    document.addEventListener('keydown', e => {
+        if (e.code === 'Space') {
+            e.preventDefault(); // evita mudar de foco
+            jump();
+        }
+    });
+
+    // Contagem de pontos e velocidade
+    obstacle.addEventListener('animationiteration', () => {
+        if (!gameOver) score++;
+        atualizarPlacar();
+        obstacle.style.animationDuration = `${Math.max(1.6, 3 - score * 0.05)}s`;
+    });
+
+    function atualizarPlacar() {
+        scoreDisplay.textContent = `Pontos: ${score} | Tempo: ${timeElapsed}s`;
+    }
+
+    // Timer ⏱️
+    function iniciarTempo() {
+        clearInterval(timerInterval);
+        timeElapsed = 0;
+        timerInterval = setInterval(() => {
+            if (!gameOver) {
+                timeElapsed++;
+                atualizarPlacar();
+            }
+        }, 1000);
+    }
+
+    let collisionCheck = setInterval(() => {
+        const unicornBottom = parseInt(window.getComputedStyle(unicorn).getPropertyValue('bottom'));
+        const obstacleLeft = parseInt(window.getComputedStyle(obstacle).getPropertyValue('left'));
+
+        if (obstacleLeft < 140 && obstacleLeft > 60 && unicornBottom < 120 && !gameOver) {
+            hitSound.play();
+            gameOver = true;
+            message.style.display = 'block';
+            obstacle.style.animationPlayState = 'paused';
+            document.querySelector('.ground').style.animationPlayState = 'paused';
+            clearInterval(timerInterval);
+        }
+    }, 10);
+
+    function reiniciar() {
+        gameOver = false;
+        score = 0;
+        timeElapsed = 0;
+        atualizarPlacar();
+        message.style.display = 'none';
+        obstacle.style.animation = 'none';
+        void obstacle.offsetWidth; // força reinício da animação
+        obstacle.style.animation = 'moveObstacle 3s linear infinite';
+        document.querySelector('.ground').style.animationPlayState = 'running';
+        iniciarTempo();
+    }
+
+    // Inicia o cronômetro ao carregar
+    iniciarTempo();
+</script>
+</body>
+</html>
